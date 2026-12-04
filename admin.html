@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متجر الهدايا - خدمة الأحد</title>
+<style>
+:root{--navy:#1f2a5a;--gold:#c9962b;--bg:#faf6ec;--ink:#222;--red:#b3261e;--green:#1e7d46}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;text-align:center;padding:18px 12px;border-bottom:4px solid var(--gold)}
+header img{height:84px;display:block;margin:0 auto 8px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:#f0d9a0;font-size:15px}
+main{max-width:960px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 8px #0001;margin-bottom:16px}
+input{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:10px;font-size:16px;font-family:inherit}
+button{background:var(--navy);color:#fff;border:0;padding:11px 18px;border-radius:10px;font-size:15px;cursor:pointer;font-family:inherit}
+button.gold{background:var(--gold)}button.red{background:var(--red)}button.green{background:var(--green)}
+.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1;background:#ddd;color:#333}.tabs button.on{background:var(--navy);color:#fff}
+.bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.bal{background:var(--gold);color:#fff;padding:8px 16px;border-radius:20px;font-weight:bold;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.gift{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 2px 8px #0001}
+.gift .pic{height:110px;display:flex;align-items:center;justify-content:center;font-size:60px}
+.gift img{max-height:110px;max-width:100%;border-radius:8px}
+.gift.no{opacity:.55}.price{color:var(--gold);font-weight:bold;margin:6px 0}
+.msg{padding:10px;border-radius:10px;margin:8px 0;text-align:center}.err{background:#fde7e5;color:var(--red)}.ok{background:#e3f4ea;color:var(--green)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee;flex-wrap:wrap}
+.st{font-size:13px;padding:3px 10px;border-radius:12px;background:#eee}
+.hide{display:none}
+.thumb{width:80px;height:80px;display:flex;align-items:center;justify-content:center;font-size:40px;background:#f3efe2;border-radius:10px;overflow:hidden}
+.thumb img{max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="" onerror="this.style.display='none'">
+  <h1>كنيسة مارمينا بشبرا</h1>
+  <p>خدمة الأحد · متجر الهدايا</p>
+</header>
+<main>
+  <!-- تسجيل الدخول -->
+  <div id="login" class="card">
+    <div class="tabs"><button id="tKid" class="on">دخول الأولاد</button><button id="tAdm">دخول الخادم</button></div>
+    <div id="fKid"><input id="kn" placeholder="الاسم"><input id="kp" type="password" placeholder="الباسورد"></div>
+    <div id="fAdm" class="hide"><input id="ap" type="password" placeholder="باسورد الخادم"></div>
+    <button id="goBtn" style="width:100%;margin-top:6px">دخول</button>
+    <div id="lmsg"></div>
+  </div>
+
+  <!-- صفحة الولد -->
+  <div id="kid" class="hide">
+    <div class="card bar"><div><b id="kname"></b><br><small>اختار هديتك 🎁</small></div>
+      <div><span class="bal" id="kbal"></span> <button class="red" onclick="logout()">خروج</button></div></div>
+    <div id="kmsg"></div>
+    <div class="grid" id="kgifts"></div>
+    <div class="card" style="margin-top:16px"><h3>طلباتي</h3><div id="kord"></div></div>
+  </div>
+
+  <!-- صفحة الخادم -->
+  <div id="adm" class="hide">
+    <div class="card bar"><b>لوحة الخادم</b><button class="red" onclick="logout()">خروج</button></div>
+    <div id="amsg"></div>
+    <div class="card"><h3>طلبات تنتظر الموافقة</h3><div id="apend"></div></div>
+    <div class="card"><h3>إضافة هدية</h3>
+      <input id="gn" placeholder="اسم الهدية"><input id="gp" type="number" min="1" placeholder="السعر بالدرجات">
+      <input id="gi" placeholder="رابط صورة (اختياري)"><button class="gold" onclick="addGift()">إضافة</button></div>
+    <div class="card"><h3>الهدايا</h3><div id="agifts"></div></div>
+    <div class="card"><h3>سجل الطلبات</h3><div id="aold"></div></div>
+  </div>
+</main>
+
+<script>
+// ===== حط رابط الـ Web App بتاع Google Apps Script هنا =====
+const API_URL = 'PUT_YOUR_WEB_APP_URL_HERE';
+// ===========================================================
+const PAGE = 'admin'; // kid أو admin
+const PEND = 'قيد المراجعة', OKS = 'تمت الموافقة - جاري الشراء';
+const $ = id => document.getElementById(id);
+let mode = 'kid', creds = null, busy = false;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(body) {
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+  return r.json();
+}
+function note(el, text, cls) { $(el).innerHTML = text ? `<div class="msg ${cls}">${esc(text)}</div>` : ''; }
+function stat(s) {
+  const c = s === OKS ? 'background:#e3f4ea;color:#1e7d46' : s === PEND ? 'background:#fff3d6;color:#8a6100' : 'background:#fde7e5;color:#b3261e';
+  return `<span class="st" style="${c}">${esc(s)}</span>`;
+}
+
+$('tKid').onclick = () => setMode('kid');
+$('tAdm').onclick = () => setMode('adm');
+function setMode(m) {
+  mode = m;
+  $('tKid').classList.toggle('on', m === 'kid'); $('tAdm').classList.toggle('on', m === 'adm');
+  $('fKid').classList.toggle('hide', m !== 'kid'); $('fAdm').classList.toggle('hide', m !== 'adm');
+  note('lmsg', '');
+}
+$('goBtn').onclick = async () => {
+  if (busy) return; busy = true; note('lmsg', 'لحظة...', 'ok');
+  try {
+    if (mode === 'kid') {
+      creds = { name: $('kn').value, password: $('kp').value };
+      const d = await api({ action: 'login', ...creds });
+      if (!d.ok) { note('lmsg', d.error, 'err'); return; }
+      showKid(d);
+    } else {
+      creds = { admin: $('ap').value };
+      const d = await api({ action: 'list', ...creds });
+      if (!d.ok) { note('lmsg', d.error, 'err'); return; }
+      showAdm(d);
+    }
+  } catch (e) { note('lmsg', 'مفيش اتصال بالسيرفر، جرّب تاني', 'err'); }
+  finally { busy = false; }
+};
+function logout() { creds = null; ['kid', 'adm'].forEach(x => $(x).classList.add('hide')); $('login').classList.remove('hide'); $('kp').value = ''; $('ap').value = ''; note('lmsg', ''); }
+
+// ---------- الولد ----------
+let kidData = null;
+function showKid(d) {
+  kidData = d;
+  $('login').classList.add('hide'); $('kid').classList.remove('hide');
+  $('kname').textContent = 'أهلاً ' + d.name; $('kbal').textContent = '⭐ ' + d.balance + ' درجة';
+  $('kgifts').innerHTML = d.gifts.map(g => {
+    const can = g.price <= d.balance;
+    return `<div class="gift ${can ? '' : 'no'}"><div class="pic">${g.img ? `<img src="${esc(g.img)}" alt="">` : '🎁'}</div>
+      <b>${esc(g.name)}</b><div class="price">${g.price} درجة</div>
+      <button class="${can ? 'gold' : ''}" data-id="${esc(g.id)}">اطلبها</button></div>`;
+  }).join('') || '<div class="card">مفيش هدايا دلوقتي</div>';
+  $('kgifts').querySelectorAll('button').forEach(b => b.onclick = () => order(b.dataset.id));
+  $('kord').innerHTML = d.orders.map(o => `<div class="row"><span>${esc(o.gift)} <small>(${o.price} درجة)</small></span>${stat(o.status)}</div>`).join('') || 'لسه ماطلبتش حاجة';
+}
+async function order(id) {
+  const g = kidData.gifts.find(x => x.id === id);
+  if (g.price > kidData.balance) { note('kmsg', 'رصيدك لا يسمح', 'err'); return; }
+  if (busy) return; busy = true;
+  try {
+    const d = await api({ action: 'order', ...creds, giftId: id });
+    if (!d.ok) note('kmsg', d.error, 'err');
+    else { showKid(d); note('kmsg', 'تم إرسال طلبك، مستني موافقة الخادم 👍', 'ok'); }
+  } catch (e) { note('kmsg', 'حصلت مشكلة، جرّب تاني', 'err'); }
+  finally { busy = false; }
+}
+
+// ---------- الخادم ----------
+function showAdm(d) {
+  $('login').classList.add('hide'); $('adm').classList.remove('hide');
+  const pend = d.orders.filter(o => o.status === PEND);
+  $('apend').innerHTML = pend.map(o => `<div class="row"><span><b>${esc(o.kid)}</b> طلب ${esc(o.gift)} (${o.price} درجة)<br><small>${esc(o.time)}</small></span>
+    <span><button class="green" data-a="approve" data-id="${esc(o.id)}">موافقة</button> <button class="red" data-a="reject" data-id="${esc(o.id)}">رفض</button></span></div>`).join('') || 'مفيش طلبات جديدة';
+  $('aold').innerHTML = d.orders.filter(o => o.status !== PEND).map(o => `<div class="row"><span>${esc(o.kid)} — ${esc(o.gift)} <small>${esc(o.time)}</small></span>${stat(o.status)}</div>`).join('') || '—';
+  $('agifts').innerHTML = d.gifts.map(g => `<div class="row" style="align-items:flex-start"><div class="thumb">${g.img ? `<img src="${esc(g.img)}" alt="">` : '🎁'}</div>
+    <div style="flex:1;min-width:200px"><input class="en" value="${esc(g.name)}" placeholder="اسم الهدية"><input class="ep" type="number" min="1" value="${g.price}" placeholder="السعر بالدرجات"><input class="ei" value="${esc(g.img)}" placeholder="رابط أو اسم الصورة"></div>
+    <div><button class="green" data-a="editGift" data-id="${esc(g.id)}">حفظ التعديل</button> <button class="red" data-a="delGift" data-id="${esc(g.id)}">حذف</button></div></div>`).join('') || 'مفيش هدايا';
+  $('adm').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => {
+    const a = b.dataset.a, id = b.dataset.id;
+    if (a === 'editGift') {
+      const r = b.closest('.row');
+      adminAct({ action: a, id, name: r.querySelector('.en').value.trim(), price: r.querySelector('.ep').value, img: r.querySelector('.ei').value.trim() });
+    } else if (a === 'delGift' && !confirm('متأكد إنك عايز تحذف الهدية دي؟')) return;
+    else adminAct({ action: a, id });
+  });
+}
+async function adminAct(body) {
+  if (busy) return; busy = true;
+  try {
+    const d = await api({ ...creds, ...body });
+    if (!d.ok) note('amsg', d.error, 'err'); else { showAdm(d); note('amsg', 'تم ✔', 'ok'); }
+  } catch (e) { note('amsg', 'حصلت مشكلة، جرّب تاني', 'err'); }
+  finally { busy = false; }
+}
+async function addGift() {
+  const name = $('gn').value.trim(), price = $('gp').value;
+  if (!name || !(price > 0)) { note('amsg', 'اكتب اسم الهدية وسعرها', 'err'); return; }
+  await adminAct({ action: 'addGift', name, price, img: $('gi').value.trim() });
+  $('gn').value = $('gp').value = $('gi').value = '';
+}
+
+document.querySelector('.tabs').classList.add('hide');
+if (PAGE === 'admin') { setMode('adm'); document.querySelector('header p').textContent = 'لوحة الخادم'; document.title = 'لوحة الخادم'; }
+else setMode('kid');
+</script>
+</body>
+</html>
