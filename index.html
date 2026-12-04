@@ -72,8 +72,9 @@ button.gold{background:var(--gold)}button.red{background:var(--red)}button.green
 
 <script>
 // ===== حط رابط الـ Web App بتاع Google Apps Script هنا =====
-const API_URL = 'https://script.google.com/macros/s/AKfycbxGt0KB7ZHUYrDtnize1oiuGnlUo-TY08vUxXtzk6YorG1RlNymQLL8CLq1sv_ZAnFrvQ/exec';
+const API_URL = 'PUT_YOUR_WEB_APP_URL_HERE';
 // ===========================================================
+const PAGE = 'kid'; // kid أو admin
 const PEND = 'قيد المراجعة', OKS = 'تمت الموافقة - جاري الشراء';
 const $ = id => document.getElementById(id);
 let mode = 'kid', creds = null, busy = false;
@@ -176,6 +177,10 @@ async function addGift() {
   await adminAct({ action: 'addGift', name, price, img: $('gi').value.trim() });
   $('gn').value = $('gp').value = $('gi').value = '';
 }
+
+document.querySelector('.tabs').classList.add('hide');
+if (PAGE === 'admin') { setMode('adm'); document.querySelector('header p').textContent = 'لوحة الخادم'; document.title = 'لوحة الخادم'; }
+else setMode('kid');
 </script>
 </body>
 </html>
