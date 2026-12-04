@@ -28,6 +28,8 @@ button.gold{background:var(--gold)}button.red{background:var(--red)}button.green
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee;flex-wrap:wrap}
 .st{font-size:13px;padding:3px 10px;border-radius:12px;background:#eee}
 .hide{display:none}
+.thumb{width:80px;height:80px;display:flex;align-items:center;justify-content:center;font-size:40px;background:#f3efe2;border-radius:10px;overflow:hidden}
+.thumb img{max-width:100%;max-height:100%}
 </style>
 </head>
 <body>
@@ -148,8 +150,17 @@ function showAdm(d) {
   $('apend').innerHTML = pend.map(o => `<div class="row"><span><b>${esc(o.kid)}</b> طلب ${esc(o.gift)} (${o.price} درجة)<br><small>${esc(o.time)}</small></span>
     <span><button class="green" data-a="approve" data-id="${esc(o.id)}">موافقة</button> <button class="red" data-a="reject" data-id="${esc(o.id)}">رفض</button></span></div>`).join('') || 'مفيش طلبات جديدة';
   $('aold').innerHTML = d.orders.filter(o => o.status !== PEND).map(o => `<div class="row"><span>${esc(o.kid)} — ${esc(o.gift)} <small>${esc(o.time)}</small></span>${stat(o.status)}</div>`).join('') || '—';
-  $('agifts').innerHTML = d.gifts.map(g => `<div class="row"><span>${esc(g.name)} — ${g.price} درجة</span><button class="red" data-a="delGift" data-id="${esc(g.id)}">حذف</button></div>`).join('') || 'مفيش هدايا';
-  $('adm').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => adminAct({ action: b.dataset.a, id: b.dataset.id }));
+  $('agifts').innerHTML = d.gifts.map(g => `<div class="row" style="align-items:flex-start"><div class="thumb">${g.img ? `<img src="${esc(g.img)}" alt="">` : '🎁'}</div>
+    <div style="flex:1;min-width:200px"><input class="en" value="${esc(g.name)}" placeholder="اسم الهدية"><input class="ep" type="number" min="1" value="${g.price}" placeholder="السعر بالدرجات"><input class="ei" value="${esc(g.img)}" placeholder="رابط أو اسم الصورة"></div>
+    <div><button class="green" data-a="editGift" data-id="${esc(g.id)}">حفظ التعديل</button> <button class="red" data-a="delGift" data-id="${esc(g.id)}">حذف</button></div></div>`).join('') || 'مفيش هدايا';
+  $('adm').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => {
+    const a = b.dataset.a, id = b.dataset.id;
+    if (a === 'editGift') {
+      const r = b.closest('.row');
+      adminAct({ action: a, id, name: r.querySelector('.en').value.trim(), price: r.querySelector('.ep').value, img: r.querySelector('.ei').value.trim() });
+    } else if (a === 'delGift' && !confirm('متأكد إنك عايز تحذف الهدية دي؟')) return;
+    else adminAct({ action: a, id });
+  });
 }
 async function adminAct(body) {
   if (busy) return; busy = true;
